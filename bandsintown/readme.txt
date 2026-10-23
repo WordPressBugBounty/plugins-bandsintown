@@ -1,8 +1,8 @@
 === Bandsintown Events ===
 Contributors: bandsintown, kwestion505
 Tags: concerts, bandsintown, events, tour dates
-Requires at least: 2.7
-Tested up to: 7.0
+Requires at least: 3.1
+Tested up to: 7.1
 Stable tag: 1.4.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
