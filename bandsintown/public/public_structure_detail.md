@@ -51,9 +51,9 @@ The Bandsintown WordPress plugin follows a modular architecture combining legacy
 │   │                                           # - Data validation and security functions
 │   │                                           # - File Size: ~266 lines of PHP 7.4+ code
 │   │                                           # - Key Functions:
-│   │                                           #   * get_widget_json_data(): Loads widget configuration
-│   │                                           #   * drx_render_bandsintown_block(): Main block renderer
-│   │                                           #   * get_all_widget_setting_inputs(): Attribute manager
+│   │                                           #   * bandsintown_get_widget_json_data(): Loads widget configuration
+│   │                                           #   * bandsintown_render_bandsintown_block(): Main block renderer
+│   │                                           #   * bandsintown_get_all_widget_setting_inputs(): Attribute manager
 │   │
 │   ├── 📄 public.js                            # Frontend JavaScript Functionality
 │   │                                           # - Widget initialization and DOM manipulation

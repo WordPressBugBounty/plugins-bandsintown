@@ -1,13 +1,13 @@
+<?php if (! defined('ABSPATH')) exit; ?>
 <p>
 	<label for="title">
 		Title (optional):
 		<br />
 		<input
-			type="text" tabindex="1" 
-			name="<?php echo $this->get_field_name('title'); ?>" 
-			id="<?php echo $this->get_field_id('title'); ?>"
-			value="<?php echo esc_attr($instance['title']); ?>"
-		/>
+			type="text" tabindex="1"
+			name="<?php echo esc_attr($this->get_field_name('title')); ?>"
+			id="<?php echo esc_attr($this->get_field_id('title')); ?>"
+			value="<?php echo esc_attr($instance['title'] ?? ''); ?>" />
 	</label>
 </p>
 <p>
@@ -15,11 +15,10 @@
 		Artist Name:
 		<br />
 		<input
-			type="text" tabindex="1" 
-			name="<?php echo $this->get_field_name('artist'); ?>" 
-			id="<?php echo $this->get_field_id('artist'); ?>"
-			value="<?php echo esc_attr($instance['artist']); ?>"
-		/>
+			type="text" tabindex="1"
+			name="<?php echo esc_attr($this->get_field_name('artist')); ?>"
+			id="<?php echo esc_attr($this->get_field_id('artist')); ?>"
+			value="<?php echo esc_attr($instance['artist'] ?? ''); ?>" />
 	</label>
 </p>
 <p>
@@ -27,12 +26,11 @@
 		Display Limit:
 		<br />
 		<input
-			type="text" tabindex="1" 
-			name="<?php echo $this->get_field_name('display_limit'); ?>" 
-			id="<?php echo $this->get_field_id('display_limit'); ?>"
-			value="<?php echo esc_attr($instance['display_limit']); ?>"
-			size="4"
-		/>
+			type="text" tabindex="1"
+			name="<?php echo esc_attr($this->get_field_name('display_limit')); ?>"
+			id="<?php echo esc_attr($this->get_field_id('display_limit')); ?>"
+			value="<?php echo esc_attr($instance['display_limit'] ?? ''); ?>"
+			size="4" />
 	</label>
 	<br />
 	<small>Leave blank to show all events.</small>

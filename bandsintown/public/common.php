@@ -1,6 +1,7 @@
 <?php
+if (! defined('ABSPATH')) exit;
 // Load and decode the widget attributes JSON file
-function get_widget_json_data()
+function bandsintown_get_widget_json_data()
 {
     $json_file = plugin_dir_path(__FILE__) . 'widget-panel-config.json';
 
@@ -12,24 +13,24 @@ function get_widget_json_data()
     return json_decode($json_content, true);
 }
 
-function get_widget_src()
+function bandsintown_get_widget_src()
 {
-    $data = get_widget_json_data();
+    $data = bandsintown_get_widget_json_data();
     return $data['src'] ?? 'https://widgetv3.bandsintown.com/main.min.js';
 }
-function get_site_domain()
+function bandsintown_get_site_domain()
 {
-    $urlparts = parse_url(home_url());
+    $urlparts = wp_parse_url(home_url());
     $domain = $urlparts['host'];
     return $domain;
 }
-function get_widget_app_id($artist_name = '')
+function bandsintown_get_widget_app_id($artist_name = '')
 {
     //js_static.parastorage.com  => Get from Wix 
     //js_widgetv3.bandsintown.com => Get from Bandsintown
-    return 'js_' . get_site_domain() . ($artist_name ? '_' . preg_replace('/[^0-9]/', '', $artist_name) : '');
+    return 'js_' . bandsintown_get_site_domain() . ($artist_name ? '_' . preg_replace('/[^0-9]/', '', $artist_name) : '');
 }
-function bit_sanitize_color($color)
+function bandsintown_sanitize_color($color)
 {
     // 3, 6, or 8 hex digits, or the empty string.
     if (preg_match('/^#([A-Fa-f0-9]{3}|[A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$/', $color)) {
@@ -42,7 +43,7 @@ function bit_sanitize_color($color)
     return '';
 }
 // Default Setting Inputs needed for the widget
-function get_default_setting_inputs()
+function bandsintown_get_default_setting_inputs()
 {
     $inputs = [
         'artist' => '',
@@ -56,49 +57,51 @@ function get_default_setting_inputs()
     return $inputs;
 }
 
+// Safely retrieve the plugin options.
+// get_option('bitp_options') returns false on a fresh install (option not yet
+// saved), so normalize the result and merge it over the defaults to guarantee
+// that every expected key exists and is a string.
+function bandsintown_get_options()
+{
+    $options = get_option('bitp_options');
+    if (!is_array($options)) {
+        $options = [];
+    }
+    return array_merge(bandsintown_get_default_setting_inputs(), $options);
+}
+
 // All Setting Inputs needed for the widget
-function get_all_widget_setting_inputs($use_kebab = false)
+function bandsintown_get_all_widget_setting_inputs($use_kebab = false)
 {
     $wp_attributes = [];
     if ($use_kebab) {
-        $data = get_widget_json_data();
+        $data = bandsintown_get_widget_json_data();
         foreach ($data['attributes'] as $panel) {
             foreach ($panel['elements'] as $wp_key => $element) {
                 $wp_attributes[$element['id']] = $element['default'] ?? '';
             }
         }
     } else {
-        $wp_attributes = get_widget_json_wp_default_data();
+        $wp_attributes = bandsintown_get_widget_json_wp_default_data();
     }
     return $wp_attributes;
 }
 
 // Get optional settings that are not generated dynamically
-function get_enforced_attributes_widget_settings()
+function bandsintown_get_enforced_attributes_widget_settings()
 {
     $wp_attributes = [];
-    $data = get_widget_json_data();
+    $data = bandsintown_get_widget_json_data();
     foreach ($data['enforced_attributes'] as $panel_key => $value) {
         !empty($value) && $wp_attributes[$panel_key] = $value;
     }
     return $wp_attributes;
 }
 
-// Settings that are not generated dynamically
-function get_none_generated_widget_settings()
-{
-    return [
-        'div-id',
-        'facebook-page-id',
-        'afill-code',
-        'app-id'
-    ];
-}
-
 // Widget JSON Panel Attributes Processing
-function get_widget_json_panel_attributes($options = [])
+function bandsintown_get_widget_json_panel_attributes($options = [])
 {
-    $data = get_widget_json_data();
+    $data = bandsintown_get_widget_json_data();
     foreach ($data['attributes'] as $panel_index => $panel) {
         foreach ($panel['elements'] as $wp_key => $element) {
             if (isset($options[$wp_key])) {
@@ -110,9 +113,9 @@ function get_widget_json_panel_attributes($options = [])
 }
 
 // Widget JSON Attributes Processing
-function get_widget_json_all_attributes()
+function bandsintown_get_widget_json_all_attributes()
 {
-    $data = get_widget_json_data();
+    $data = bandsintown_get_widget_json_data();
     $attributes = [];
     foreach ($data['attributes'] as $panel) {
         foreach ($panel['elements'] as $wp_key => $element) {
@@ -122,23 +125,10 @@ function get_widget_json_all_attributes()
     return $attributes;
 }
 
-// Get WP Attributes from widget JSON
-function get_widget_json_wp_attributes()
-{
-    $data = get_widget_json_data();
-    $wp_attributes = [];
-    foreach ($data['attributes'] as $panel) {
-        foreach ($panel['elements'] as $wp_key => $element) {
-            $wp_attributes[$wp_key] = ['type' => $element['type'], 'id' => $element['id'], 'default' => $element['default']];
-        }
-    }
-    return $wp_attributes;
-}
-
 // Get WP Default Data from widget JSON
-function get_widget_json_wp_default_data()
+function bandsintown_get_widget_json_wp_default_data()
 {
-    $data = get_widget_json_data();
+    $data = bandsintown_get_widget_json_data();
     $wp_default_data = [];
     foreach ($data['attributes'] as $panel) {
         foreach ($panel['elements'] as $wp_key => $element) {
@@ -148,9 +138,9 @@ function get_widget_json_wp_default_data()
     return $wp_default_data;
 }
 
-function get_required_shortcode_post_meta()
+function bandsintown_get_required_shortcode_post_meta()
 {
-    $data = get_widget_json_data();
+    $data = bandsintown_get_widget_json_data();
     $required_meta = [];
     foreach ($data['attributes'] as $panel) {
         foreach ($panel['elements'] as $wp_key => $element) {
@@ -164,12 +154,12 @@ function get_required_shortcode_post_meta()
 }
 
 // Block render callback
-function drx_render_bandsintown_block($attributes, $content, $block)
+function bandsintown_render_bandsintown_block($attributes, $content, $block)
 {
     // Required post meta
-    $post_meta = get_required_shortcode_post_meta();
+    $post_meta = bandsintown_get_required_shortcode_post_meta();
     // Merge with provided attributes
-    $wg_attributes = get_widget_json_all_attributes();
+    $wg_attributes = bandsintown_get_widget_json_all_attributes();
     foreach ($attributes as $key => $value) {
         if (isset($wg_attributes[$key])) {
             $postType = $wg_attributes[$key]['type'];
@@ -194,7 +184,7 @@ function drx_render_bandsintown_block($attributes, $content, $block)
                     }
                     break;
                 case 'color':
-                    $value = bit_sanitize_color($value);
+                    $value = bandsintown_sanitize_color($value);
                     break;
                 default:
                     $value = sanitize_text_field($value);
@@ -207,7 +197,7 @@ function drx_render_bandsintown_block($attributes, $content, $block)
         }
     }
     // Merge with enforced_attributes
-    $enforced_attributes = get_enforced_attributes_widget_settings();
+    $enforced_attributes = bandsintown_get_enforced_attributes_widget_settings();
     foreach ($enforced_attributes as $key => $value) {
         $post_meta[$key] = $value;
     }
@@ -216,8 +206,8 @@ function drx_render_bandsintown_block($attributes, $content, $block)
     ob_start();
 ?>
     <?php if (!empty($post_meta['artist-name'])): ?>
+        <?php wp_enqueue_script('bandsintown-widget', bandsintown_get_widget_src(), array(), BANDSINTOWN_PLUGIN_VERSION, true); ?>
         <!-- Bandsintown Widget -->
-        <script type="text/javascript" src="<?php echo esc_url(get_widget_src()); ?>"></script>
         <div class="bandsintown-widget-container" style="max-width: 100%;">
             <a class="bit-widget-initializer bandsintown-widget"
                 <?php
@@ -228,7 +218,7 @@ function drx_render_bandsintown_block($attributes, $content, $block)
                     if ($key === 'display-limit' && ($value === 0 || $value === '0')) {
                         continue;
                     }
-                    echo "data-{$key}=\"" . esc_attr($value) . "\"\n";
+                    printf('data-%s="%s"' . "\n", esc_attr($key), esc_attr($value));
                 ?>
                 <?php endforeach; ?>></a>
         </div>

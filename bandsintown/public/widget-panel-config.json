@@ -20,6 +20,7 @@
 			}
 		},
 		"GENERAL": {
+			"id": "general",
 			"label": "General",
 			"description": "Configure general settings for the widget",
 			"elements": {

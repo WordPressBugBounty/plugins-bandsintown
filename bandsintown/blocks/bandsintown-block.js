@@ -327,7 +327,7 @@
         description: __("Display tour dates, sell tickets, get RSVPs and more, by connecting Bandsintown to your site.", "bandsintown"),
         category: "widgets",
         icon: bandsintownIcon,
-        keywords: [__("events", "bandsintown"), __("concerts", "bandsintown"), __("bandsintown", "bandsintown"), __("tours", "bandsintown"), __("music", "bandsintown")],
+        keywords: [__("events", "bandsintown"), __("concerts", "bandsintown"), __("bandsintown-events", "bandsintown"), __("tours", "bandsintown"), __("music", "bandsintown")],
         supports: {
             html: false,
             align: ["wide", "full"],
@@ -853,9 +853,7 @@
                                             if (panelBody.hasClass("is-opened")) {
                                                 panelBody.find(".components-panel__body-toggle").trigger("click");
                                                 setTimeout(function () {
-                                                    var generalPanel = jQuery(".components-panel__body").filter(function () {
-                                                        return jQuery(this).find(".components-panel__body-title button").text().trim() === "Generals";
-                                                    });
+                                                    var generalPanel = jQuery(".components-panel__body.bandsintown-panel-general");
                                                     if (generalPanel.length && !generalPanel.hasClass("is-opened")) {
                                                         generalPanel.find(".components-panel__body-toggle").trigger("click");
                                                         setTimeout(function () {
@@ -1003,6 +1001,7 @@
                                     {
                                         title: __(category.label || categoryKey, "bandsintown"),
                                         initialOpen: index === 0, // Open first panel by default
+                                        className: "bandsintown-panel-" + (category.id || categoryKey.toLowerCase()),
                                     },
                                     ...controls,
                                 ),

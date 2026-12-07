@@ -5,15 +5,19 @@ Plugin URI: https://wordpress.org/plugins/bandsintown/
 Description: Bandsintown's Events plugin makes it easy for artists to showcase their upcoming events anywhere on their WordPress-powered blog or website. Easily display an automatically updated list of your events to your fans using the widget, shortcode or template tag.
 Author: Bandsintown.com
 Author URI: https://www.bandsintown.com
+Text Domain: bandsintown
 License: GPL v2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
-Version: 1.4.5
+Version: 1.4.6
 */
 
 // Prevent direct access
 if (!defined('ABSPATH')) {
 	exit;
 }
+
+// Plugin version (also used for script/style cache-busting)
+define('BANDSINTOWN_PLUGIN_VERSION', '1.4.6');
 
 // Include helper functions
 require_once dirname(__FILE__) . DIRECTORY_SEPARATOR . 'public' . DIRECTORY_SEPARATOR . 'common.php';
@@ -38,7 +42,9 @@ class Bandsintown_JS_Plugin
 		add_shortcode('bandsintown_widget', array($this, 'shortcode_widget'));
 		add_action('widgets_init', array($this, 'bandsintown_widget_init'));
 
-		$this->options = get_option('bitp_options', []);
+		// Normalized options: always an array with every default key present,
+		// even on a fresh install where the option has not been saved yet.
+		$this->options = bandsintown_get_options();
 	}
 
 	function bandsintown_widget_init()
@@ -50,7 +56,7 @@ class Bandsintown_JS_Plugin
 	{
 		$current_screen = get_current_screen();
 		if ($current_screen && $current_screen->id === 'settings_page_bandsintown-settings') {
-			wp_enqueue_script('bit-plugin-admin', 'https://widget.bandsintown.com/main.min.js');
+			wp_enqueue_script('bit-plugin-admin', 'https://widget.bandsintown.com/main.min.js', array(), BANDSINTOWN_PLUGIN_VERSION, true);
 		}
 	}
 
@@ -84,7 +90,7 @@ class Bandsintown_JS_Plugin
 					settings_fields('plugin_options');
 					do_settings_sections('bitp');
 					?>
-					<input name="Submit" type="submit" class="button-primary" tabindex="1" value="<?php esc_attr_e('Save Settings'); ?>" />
+					<input name="Submit" type="submit" class="button-primary" tabindex="1" value="<?php esc_attr_e('Save Settings', 'bandsintown'); ?>" />
 				</form>
 			</div>
 		</div>
@@ -97,7 +103,7 @@ class Bandsintown_JS_Plugin
 		register_setting('plugin_options', 'bitp_options', array(
 			'type' => 'array',
 			'sanitize_callback' => array($this, 'options_validate'),
-			'default' => get_default_setting_inputs()
+			'default' => bandsintown_get_default_setting_inputs()
 		));
 		add_settings_section('settings_section', 'General Settings', array($this, 'main_description'), 'bitp');
 		add_settings_field('artist', '', array($this, 'settings_inputs'), 'bitp', 'settings_section');
@@ -112,16 +118,9 @@ class Bandsintown_JS_Plugin
 	// The Settings Inputs
 	function settings_inputs()
 	{
-		$options = get_option('bitp_options');
-		$artist = esc_attr($options['artist']);
-		$text_color = esc_attr($options['text_color']);
-		$background_color = esc_attr($options['background_color']);
-		$button_and_link_color = esc_attr($options['button_and_link_color']);
-		$link_text_color = esc_attr($options['link_text_color']);
-		$display_limit = esc_attr($options['display_limit']);
-		$css = esc_attr($options['custom_css']);
+		$options = bandsintown_get_options();
 		echo "<p><label for='bitp_options[artist]'><strong>Artist</strong></label><br>
-			<input id='bitp_options_artist' name='bitp_options[artist]' type='text' value='$artist' /><br>
+			<input id='bitp_options_artist' name='bitp_options[artist]' type='text' value='" . esc_attr($options['artist']) . "' /><br>
 
 			<p>
 				You can use this section to create your own custom CSS rules and
@@ -130,34 +129,34 @@ class Bandsintown_JS_Plugin
 
 			<p>
 				<strong>Text color:</strong>
-				<input name='bitp_options[text_color]' tabindex='1' value='" . $text_color . "' />
+				<input name='bitp_options[text_color]' tabindex='1' value='" .  esc_attr($options['text_color']) . "' />
 			</p>
 
 			<p>
 				<strong>Background color:</strong>
-				<input name='bitp_options[background_color]' tabindex='2' value='" . $background_color . "' />
+				<input name='bitp_options[background_color]' tabindex='2' value='" . esc_attr($options['background_color']) . "' />
 			</p>
 
 			<p>
 				<strong>Button and Link color:</strong>
-				<input name='bitp_options[button_and_link_color]' tabindex='3' value='" . $button_and_link_color . "' />
+				<input name='bitp_options[button_and_link_color]' tabindex='3' value='" . esc_attr($options['button_and_link_color']) . "' />
 			</p>
 
 			<p>
 				<strong>Link Text color</strong>
-				<input name='bitp_options[link_text_color]' tabindex='4' value='" . $link_text_color . "' />
+				<input name='bitp_options[link_text_color]' tabindex='4' value='" . esc_attr($options['link_text_color']) . "' />
 			</p>
 
 			<p>
 				<strong>Display</strong>
-				<input name='bitp_options[display_limit]' tabindex='5' value='" . $display_limit . "' />
+				<input name='bitp_options[display_limit]' tabindex='5' value='" . esc_attr($options['display_limit']) . "' />
 				Events
 			</p>
 
 			<p>
 				<strong>Custom CSS:</strong>
 				<br>
-				<textarea name='bitp_options[custom_css]' style='width: 100%; height: 150px' tabindex='1'> $css </textarea>
+				<textarea name='bitp_options[custom_css]' style='width: 100%; height: 150px' tabindex='1'>" . esc_attr($options['custom_css']) . "</textarea>
 			</p>";
 
 		//render & output preview template tag
@@ -168,7 +167,8 @@ class Bandsintown_JS_Plugin
 	function options_validate($input)
 	{
 		$valid_input = array();
-		$valid_options = shortcode_atts(get_all_widget_setting_inputs(true), get_option('bitp_options'));
+		$input = is_array($input) ? $input : array();
+		$valid_options = shortcode_atts(bandsintown_get_all_widget_setting_inputs(true), bandsintown_get_options());
 		foreach ($input as $key => $value) {
 			$kebab_key = str_replace('_', '-', $key);
 			if (is_bool($value)) {
@@ -219,10 +219,10 @@ class Bandsintown_JS_Plugin
 
 		// Default to the artist name from the settings if it's not set in the shortcode
 		if (empty($artist_name)) {
-			$artist_name = $this->options['artist'];
+			$artist_name = $this->options['artist'] ?? '';
 		}
 
-		$sc_atts['artist-name'] = htmlentities($artist_name);
+		$sc_atts['artist-name'] = htmlentities((string) $artist_name);
 		unset($sc_atts['artist']);
 
 		// Use the values from the settings if they are not set in the shortcode
@@ -281,8 +281,8 @@ class Bandsintown_JS_Plugin
 		}
 
 		$options = get_option('bitp_options');
-		$output = '<script type="text/javascript" src="https://widget.bandsintown.com/main.min.js?ver=7.0"></script>';
-		$output .= '<a class="bit-widget-initializer bandsintown-events" ' . $data_atts . '></a>';
+		wp_enqueue_script('bandsintown-widget-legacy', 'https://widget.bandsintown.com/main.min.js', array(), BANDSINTOWN_PLUGIN_VERSION, true);
+		$output = '<a class="bit-widget-initializer bandsintown-events" ' . $data_atts . '></a>';
 		if (!empty($options['custom_css'])) {
 			$output .= '<style type="text/css">' . esc_html($options['custom_css']) . '</style>';
 		}
@@ -292,9 +292,10 @@ class Bandsintown_JS_Plugin
 	// [bandsintown_widget]
 	function shortcode_widget($atts)
 	{
-		$options = get_option('bitp_options');
+		$options = bandsintown_get_options();
+		$atts = is_array($atts) ? $atts : array();
 		$widget_atts = array_merge([
-			'artist-name' => htmlentities($options['artist']),
+			'artist-name' => htmlentities((string) $options['artist']),
 			'text-color' => esc_attr($options['text_color']),
 			'background-color' => esc_attr($options['background_color']),
 			'event-ticket-cta-bg-color' => esc_attr($options['button_and_link_color']),
@@ -318,15 +319,15 @@ class Bandsintown_JS_Plugin
 		}
 
 		if (empty($params['artist'])) {
-			$params['artist'] = $this->options['artist'];
+			$params['artist'] = $this->options['artist'] ?? '';
 		}
 
 		if (empty($params['display_limit'])) {
-			$params['display_limit'] = $this->options['display_limit'];
+			$params['display_limit'] = $this->options['display_limit'] ?? '';
 		}
 
 		$output = '<a class="bit-widget-initializer bandsintown-events" '
-			. ' data-artist-name="' . esc_attr(htmlentities($params['artist'])) . '" '
+			. ' data-artist-name="' . esc_attr(htmlentities((string) $params['artist'])) . '" '
 			. ' data-text-color="' . esc_attr($this->options['text_color']) . '" '
 			. ' data-link-color="' . esc_attr($this->options['button_and_link_color']) . '" '
 			. ' data-background-color="' . esc_attr($this->options['background_color']) . '" '
@@ -337,14 +338,14 @@ class Bandsintown_JS_Plugin
 			. ' data-auto-style="false" '
 			. ' data-popup-background-color="#FFFFFF"></a>';
 
-		$options = get_option('bitp_options');
+		$options = bandsintown_get_options();
 
 		if (!empty($options['custom_css'])) {
 			$output .= '<style type="text/css">' . esc_html($options['custom_css']) . '</style>';
 		}
 
 		if ($echo) {
-			echo $output;
+			echo wp_kses($output, bandsintown_allowed_widget_html_tags());
 		} else {
 			return $output;
 		}
@@ -361,18 +362,17 @@ class Bandsintown_JS_Plugin
 			$params['artist-name'] = $this->options['artist'];
 		}
 		//fill in any missing values from the settings
-		$default_atts = get_required_shortcode_post_meta();
+		$default_atts = bandsintown_get_required_shortcode_post_meta();
 		$default_atts['event-rsvp-only-show-icon'] = 'false'; // default to false for backwards compatibility
-		//$default_atts = get_all_widget_setting_inputs(true);
 		$widget_atts = array_merge($default_atts, $params);
 		//$widget_atts = shortcode_atts($default_atts, $params);
-		$enforced_attributes = get_enforced_attributes_widget_settings();
+		$enforced_attributes = bandsintown_get_enforced_attributes_widget_settings();
 		// Merge with enforced_attributes
 		foreach ($enforced_attributes as $key => $value) {
 			$widget_atts[$key] = $value;
 		}
-		$output = '<script type="text/javascript" src="' . esc_url(get_widget_src()) . '"></script>';
-		$output .= '<div class="bandsintown-widget-container" style="max-width: 100%;">';
+		wp_enqueue_script('bandsintown-widget', bandsintown_get_widget_src(), array(), BANDSINTOWN_PLUGIN_VERSION, true);
+		$output = '<div class="bandsintown-widget-container" style="max-width: 100%;">';
 		$output .= " <a class='bit-widget-initializer bandsintown-widget' ";
 		foreach ($widget_atts as $key => $value) {
 			//$value = $tag_atts[$key] ?? $value;
@@ -386,13 +386,13 @@ class Bandsintown_JS_Plugin
 		}
 		$output .= " ></a></div>";
 
-		$options = get_option('bitp_options');
+		$options = bandsintown_get_options();
 
 		if (!empty($options['custom_css'])) {
 			$output .= '<style type="text/css">' . esc_html($options['custom_css']) . '</style>';
 		}
 		if ($echo) {
-			echo $output;
+			echo wp_kses($output, bandsintown_allowed_widget_html_tags());
 		} else {
 			return $output;
 		}
@@ -413,32 +413,51 @@ class Bandsintown_JS_Widget extends WP_Widget
 	function widget($args, $instance)
 	{
 		extract($args);
-		$title = apply_filters('widget_title', $instance['title']);
-		echo $before_widget;
+		$instance = is_array($instance) ? $instance : array();
+		$title = apply_filters('widget_title', $instance['title'] ?? '');
+		$wrapper_html = array(
+			'section' => array('id' => true, 'class' => true),
+			'aside' => array('id' => true, 'class' => true),
+			'div' => array('id' => true, 'class' => true),
+			'h1' => array('id' => true, 'class' => true),
+			'h2' => array('id' => true, 'class' => true),
+			'h3' => array('id' => true, 'class' => true),
+			'h4' => array('id' => true, 'class' => true),
+			'h5' => array('id' => true, 'class' => true),
+			'h6' => array('id' => true, 'class' => true),
+			'span' => array('id' => true, 'class' => true),
+		);
+		echo wp_kses_post($before_widget, $wrapper_html);
 		if ($title)
-			echo $before_title . $title . $after_title;
-		the_bandsintown_events(array(
-			'artist' => $instance['artist'],
-			'display_limit' => $instance['display_limit'],
+			echo wp_kses_post($before_title, $wrapper_html) . esc_html($title) . wp_kses_post($after_title, $wrapper_html);
+		bandsintown_the_events(array(
+			'artist' => $instance['artist'] ?? '',
+			'display_limit' => $instance['display_limit'] ?? '',
 			'force_narrow_layout' => true
 		));
-
-		echo $after_widget;
+		echo wp_kses_post($after_widget, $wrapper_html);
 	}
 
 	function update($new_instance, $old_instance)
 	{
 		$instance = $new_instance;
-		$instance['title'] = strip_tags($new_instance['title']);
-		$instance['artist'] = strip_tags(stripslashes($new_instance['artist']));
-		$instance['display_limit'] = strip_tags(stripslashes($new_instance['display_limit']));
+		$instance['title'] = wp_strip_all_tags($new_instance['title'] ?? '');
+		$instance['artist'] = wp_strip_all_tags(stripslashes($new_instance['artist'] ?? ''));
+		$instance['display_limit'] = wp_strip_all_tags(stripslashes($new_instance['display_limit'] ?? ''));
 		return $instance;
 	}
 
 	function form($instance)
 	{
+		// Guarantee every key the form view reads exists, even when the widget
+		// has never been saved (fresh install adds an empty instance).
+		$instance = array_merge(array(
+			'title' => '',
+			'artist' => '',
+			'display_limit' => ''
+		), is_array($instance) ? $instance : array());
 		if (empty($instance['artist'])) {
-			$options = get_option('bitp_options');
+			$options = bandsintown_get_options();
 			$instance['artist'] = $options['artist'];
 		}
 		include dirname(__FILE__) . DIRECTORY_SEPARATOR . 'views' . DIRECTORY_SEPARATOR . 'widget-form.php';
@@ -460,7 +479,7 @@ function bandsintown_register_block()
 		plugins_url('blocks/bandsintown-block.js', __FILE__),
 		array('wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-i18n'),
 		filemtime(plugin_dir_path(__FILE__) . 'blocks/bandsintown-block.js'),
-		false
+		array('in_footer' => false) // Editor script must load in the header
 	);
 
 	// Register the block styles
@@ -474,16 +493,8 @@ function bandsintown_register_block()
 	// Enqueue block styles for both editor and frontend
 	wp_enqueue_style('bandsintown-block-style');
 
-	// Get default settings
-	$options = get_option('bitp_options', []);
-
-	$options = array_merge(array(
-		'artist' => '',
-		'text_color' => '#000',
-		'background_color' => '#fff',
-		'display_limit' => '15',
-		'custom_css' => ''
-	), $options);
+	// Get default settings (normalized so a fresh install never yields false)
+	$options = bandsintown_get_options();
 
 
 	// Localize default settings for JavaScript
@@ -495,12 +506,12 @@ function bandsintown_register_block()
 			'displayLimit' => intval($options['display_limit']),
 			'customCSS' => $options['custom_css']
 		),
-		'defaultPanelAttributes' => get_widget_json_panel_attributes($options),
-		'defaultWPAttributes' => get_widget_json_wp_default_data(),
-		'widgetAttributes' => get_widget_json_all_attributes(),
-		'requiredShortcodePostMeta' => get_required_shortcode_post_meta(),
-		'enforcedAttributes' => get_enforced_attributes_widget_settings(),
-		'widgetSrc' => get_widget_src(),
+		'defaultPanelAttributes' => bandsintown_get_widget_json_panel_attributes($options),
+		'defaultWPAttributes' => bandsintown_get_widget_json_wp_default_data(),
+		'widgetAttributes' => bandsintown_get_widget_json_all_attributes(),
+		'requiredShortcodePostMeta' => bandsintown_get_required_shortcode_post_meta(),
+		'enforcedAttributes' => bandsintown_get_enforced_attributes_widget_settings(),
+		'widgetSrc' => bandsintown_get_widget_src(),
 		'pluginUrl' => plugins_url('', __FILE__),
 		'iconUrl' => plugins_url('favicon.png', __FILE__),
 	));
@@ -510,7 +521,7 @@ function bandsintown_register_block()
 		'editor_script' => 'bandsintown-block-editor',
 		'editor_style' => 'bandsintown-block-style',
 		'style' => 'bandsintown-block-style',
-		'render_callback' => 'drx_render_bandsintown_block',
+		'render_callback' => 'bandsintown_render_bandsintown_block',
 		//'attributes' => get_option('bitp_options', [])
 	));
 }
@@ -518,12 +529,42 @@ function bandsintown_register_block()
 // Hook into init to register block
 add_action('init', 'bandsintown_register_block');
 
-global $bitp;
-$bitp = new Bandsintown_JS_Plugin();
+global $bandsintown_js_plugin;
+$bandsintown_js_plugin = new Bandsintown_JS_Plugin();
+
+// Allowed HTML for the Bandsintown widget output (anchor + data attributes, style, div)
+function bandsintown_allowed_widget_html_tags()
+{
+	$data_attrs = array();
+	foreach (array_keys(bandsintown_get_all_widget_setting_inputs(true)) as $attr_id) {
+		$data_attrs['data-' . $attr_id] = true;
+	}
+	foreach (['artist-name', 'text-color', 'link-color', 'background-color', 'display-limit', 'link-text-color', 'display-local-dates', 'display-past-dates', 'auto-style', 'popup-background-color'] as $attr_id) {
+		$data_attrs['data-' . $attr_id] = true;
+	}
+	return array(
+		'a' => array_merge(array(
+			'class' => true,
+			'href' => true,
+			'id' => true,
+			'style' => true,
+			'target' => true,
+			'rel' => true,
+		), $data_attrs),
+		'div' => array(
+			'class' => true,
+			'id' => true,
+			'style' => true,
+		),
+		'style' => array(
+			'type' => true,
+		),
+	);
+}
 
 // template tag wrapper
-function the_bandsintown_events($params = array(), $echo = true)
+function bandsintown_the_events($params = array(), $echo = true)
 {
-	global $bitp;
-	return $bitp->template_tag_old($params, $echo);
+	global $bandsintown_js_plugin;
+	return $bandsintown_js_plugin->template_tag_old($params, $echo);
 }

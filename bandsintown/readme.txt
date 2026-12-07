@@ -1,9 +1,9 @@
 === Bandsintown Events ===
 Contributors: bandsintown, kwestion505
 Tags: concerts, bandsintown, events, tour dates
-Requires at least: 3.1
-Tested up to: 7.1
-Stable tag: 1.4.5
+Requires at least: 5.0
+Tested up to: 7.2
+Stable tag: 1.4.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -11,7 +11,7 @@ Bandsintown's Events plugin for displaying your upcoming events.
 
 == Description ==
 
-Use the Bandsintown Events plugin to display your upcoming tour dates on your WordPress site — always up to date, no manual work needed.
+Use the Bandsintown Events plugin to display your upcoming tour dates on your WordPress site, always up to date, no manual work needed.
 
 Set it up once. Every event you add or edit on Bandsintown for Artists appears on your site automatically, with direct ticket links ready to go.
 
@@ -38,12 +38,12 @@ Match your site's look and feel with full styling control.
 
 Add fan engagement calls to action alongside your tour dates.
 
-* RSVP – Collect fan emails, track interest, send automated reminders
-* Follow – Build your mailing list, automate tour and release announcements
-* Play My City – Let fans request shows, identify high-demand markets
-* Notify Me – Auto-notify fans when tickets go on sale to boost early conversions
-* Presale – Send automated presale codes and alerts via email and mobile
-* Waitlist – Track interest for sold-out or TBA shows, keep fans engaged
+* RSVP: Collect fan emails, track interest, send automated reminders
+* Follow: Build your mailing list, automate tour and release announcements
+* Play My City: Let fans request shows, identify high-demand markets
+* Notify Me: Auto-notify fans when tickets go on sale to boost early conversions
+* Presale: Send automated presale codes and alerts via email and mobile
+* Waitlist: Track interest for sold-out or TBA shows, keep fans engaged
 
 == Notes ==
 
@@ -72,11 +72,21 @@ The plugin will be updated to match the latest version of WordPress.
 
 == Changelog ==
 
+= 1.4.6 =
+* Fix: Connect Account now opens the General settings panel, in any admin language.
+* Fix: No more PHP warnings from the legacy sidebar widget and the [bandsintown_events] shortcode on PHP 8.4.
+* Fix: The legacy sidebar widget keeps your theme's widget markup and title styling.
+* Security: Output is escaped and sanitized following WordPress coding standards.
+* Translations: The plugin now uses the bandsintown text domain, so translations from translate.wordpress.org can load.
+* Performance: The widget script now loads once through WordPress, in the footer.
+* Code quality: Plugin functions and variables use a plugin prefix to avoid conflicts with other plugins.
+* Requires WordPress 5.0 or later.
+
 = 1.4.5 =
 * Fixed The Media Library conflict.
 
 = 1.4.4 =
-* Update Wordpress securiry rules.
+* Update Wordpress security rules.
 
 = 1.4.3 =
 * Restored Button and Link color and Link Text color fields to the V2 settings panel.
@@ -215,4 +225,4 @@ No. Simply follow [these directions](https://wordpress.org/plugins/bandsintown/#
 
 = Will my events stay up to date automatically? =
 
-Yes. When you publish or edit events in your Bandsintown for Artists account, they automatically appear on your WordPress site — no manual updates needed.
+Yes. When you publish or edit events in your Bandsintown for Artists account, they automatically appear on your WordPress site, no manual updates needed.
